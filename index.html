@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rugby League GM</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:#fff;color:#333;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.header{background:#fff;height:56px;display:flex;align-items:center;border-bottom:1px solid #ddd;position:relative;z-index:10}
+.menu-btn{background:none;border:none;font-size:24px;color:#666;cursor:pointer;padding:0 16px}
+.play-btn-wrapper{background:#1b7340;color:#fff;height:56px;display:flex;align-items:center;padding:0 16px;font-size:18px;font-weight:500;cursor:pointer;position:relative}
+.status-area{flex:1;padding-left:16px;font-size:13px;color:#555;line-height:1.3}
+.user-icon{padding:0 16px;font-size:20px;color:#666}
+.dropdown{position:absolute;top:56px;background:#fff;border:1px solid #ccc;box-shadow:0 4px 6px rgba(0,0,0,0.1);z-index:50;display:none;min-width:200px}
+.dropdown.active{display:block}
+.drop-item{padding:14px 16px;font-size:15px;color:#333;border-bottom:1px solid #eee;cursor:pointer}
+.drop-item:active{background:#f5f5f5}
+#playMenu{left:60px}
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:20;display:none}
+.overlay.active{display:block}
+.sidebar{position:fixed;top:0;left:-300px;width:300px;height:100%;background:#f8f9fa;z-index:30;transition:left 0.2s;overflow-y:auto;border-right:1px solid #ddd}
+.sidebar.active{left:0}
+.side-header{padding:16px;border-bottom:1px solid #ddd;font-size:16px;font-weight:500;background:#007bff;color:#fff;}
+.side-group{padding:8px 16px 4px;font-size:12px;color:#666;font-weight:600;text-transform:uppercase;margin-top:8px}
+.side-item{padding:12px 24px;font-size:15px;color:#111;cursor:pointer;border-bottom:1px solid #eee}
+.side-item:active{background:#e9ecef}
+.side-item.active{background:#e9ecef;font-weight:600;color:#007bff}
+.content{flex:1;overflow-y:auto;padding:16px;position:relative}
+.view{display:none}
+.view.active{display:block}
+.section-title{font-size:22px;font-weight:600;margin-bottom:16px;color:#000}
+.dash-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.record-display{text-align:center;font-size:48px;font-weight:400;margin:16px 0;letter-spacing:2px}
+.rank-display{text-align:center;font-size:20px;color:#444;margin-bottom:24px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+.finance-item{font-size:15px;color:#333;margin-bottom:8px}
+.score-widget{background:#f0f0f0;border:1px solid #ddd;border-radius:8px;padding:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.score-team{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:bold;}
+.logo{width:24px;height:24px;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:10px;color:#fff;font-weight:bold;}
+.score-num{font-size:20px;font-weight:bold;color:#1b7340;}
+.table-container{width:100%;overflow-x:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+th{background:#f5f5f5;padding:10px 8px;font-weight:600;color:#333;border-bottom:1px solid #ddd;white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid #eee;white-space:nowrap;color:#333}
+.player-name{color:#0066cc;cursor:pointer;text-decoration:none;font-weight:500;}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:15px;margin-bottom:8px;color:#333;font-weight:500}
+.form-control{width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;font-size:15px;outline:none;background:#fff}
+.form-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee}
+.form-row .lbl{font-size:15px;color:#333;flex:1}
+.btn{padding:14px;border-radius:6px;font-size:15px;font-weight:500;border:none;cursor:pointer;text-align:center;width:100%;margin-bottom:8px}
+.btn-primary{background:#007bff;color:#fff}
+.btn-secondary{background:#6c757d;color:#fff}
+.btn-success{background:#28a745;color:#fff}
+.btn-sm{padding:8px;font-size:13px;width:auto;margin:0 4px 0 0;display:inline-block;background:#e9ecef;color:#333;border:1px solid #ccc;}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:#f8f9fa;padding:12px;border-top:1px solid #ddd;display:flex;gap:12px;z-index:20}
+.match-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:100;display:none;flex-direction:column;padding:16px}
+.match-overlay.active{display:flex}
+.match-scoreboard{display:flex;justify-content:space-between;align-items:center;background:#333;color:#fff;padding:20px;border-radius:12px;margin-bottom:16px}
+.match-score{font-size:36px;font-weight:bold;color:#f5c542}
+.pitch{background:#4caf50;height:120px;border-radius:8px;position:relative;margin-bottom:16px;border:2px solid #388e3c;overflow:hidden}
+.ball-icon{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:24px;transition:left 0.3s;left:35%}
+.match-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.profile-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:16px;font-weight:600;}
+.bio-box{display:flex;gap:16px;margin-bottom:16px}
+.avatar{width:80px;height:80px;background:#e0e0e0;border-radius:8px;display:flex;justify-content:center;align-items:center;font-size:32px;color:#999;}
+.bio-text{font-size:14px;line-height:1.5;}
+.bio-text span{color:#0066cc;}
+.action-btns{display:flex;gap:8px;margin-bottom:16px}
+.stat-summary-table{width:100%;font-size:13px;margin-bottom:16px;text-align:center;}
+.stat-summary-table th,.stat-summary-table td{border-bottom:1px solid #ddd;padding:6px;}
+.ovr-pot-header{display:flex;justify-content:space-between;font-size:24px;font-weight:bold;margin-bottom:16px;}
+.attributes-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;font-size:14px;}
+.attr-group-title{font-weight:bold;font-size:15px;margin-bottom:6px;border-bottom:1px solid #ccc;padding-bottom:4px;}
+.attr-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f0f0f0;}
+.attr-val{font-weight:600;}
+.bar-green{border-bottom:2px solid #28a745;}
+.bar-red{border-bottom:2px solid #dc3545;}
+.edit-input{width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;font-size:14px;margin-top:4px;background:#f9f9f9;}
+.bracket{display:flex;flex-direction:column;gap:20px;margin-top:16px;}
+.round-title{font-weight:bold;font-size:16px;margin-bottom:8px;color:#555;}
+.bracket-match{display:flex;justify-content:space-between;align-items:center;background:#f8f9fa;border:1px solid #ccc;padding:8px;border-radius:6px;margin-bottom:8px;font-size:14px;}
+.bracket-team{display:flex;align-items:center;gap:8px;font-weight:600;}
+.bracket-score{font-weight:bold;font-size:16px;color:#1b7340;}
+.toast-container{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);width:90%;max-width:400px;z-index:200;display:flex;flex-direction:column;gap:8px;}
+.toast{background:#333;color:#fff;padding:12px;border-radius:8px;font-size:13px;box-shadow:0 4px 6px rgba(0,0,0,0.3);animation:slideUp 0.3s ease-out forwards;}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+  <div class="play-btn-wrapper" onclick="togglePlayMenu(event)" id="playBtn" style="display:none;">
+    Play ▾
+    <div class="dropdown" id="playMenu">
+      <div class="drop-item" onclick="simulate('week')">One week (Simulate)</div>
+      <div class="drop-item" onclick="simulate('live')">One week (Live Match)</div>
+    </div>
+  </div>
+  <div class="status-area" id="headerStatus">2026 Pre-Season<br>Week 0</div>
+  <div class="user-icon">👤</div>
+</div>
+
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+<div class="sidebar" id="sidebar">
+  <div class="side-header" id="sidebarTeamName">No Team Selected</div>
+  <div class="side-group">League</div>
+  <div class="side-item active" onclick="nav('dashboard')">Dashboard</div>
+  <div class="side-item" onclick="nav('standings')">Standings</div>
+  <div class="side-item" onclick="nav('schedule')">Weekly Schedule</div>
+  <div class="side-item" onclick="nav('finals')">Finals Panel</div>
+  <div class="side-item" onclick="nav('origin')">State of Origin</div>
+  <div class="side-item" onclick="nav('worldcup')">World Cup</div>
+  <div class="side-group">Team</div>
+  <div class="side-item" onclick="nav('roster')">Roster & Stats</div>
+  <div class="side-item" onclick="nav('medical')">Medical & Injuries</div>
+  <div class="side-group">Tools</div>
+  <div class="side-item" onclick="nav('settings')">League Settings</div>
+  <div class="side-item" onclick="nav('newleague')">Start New League</div>
+</div>
+
+<div class="content">
+  <div id="view-newleague" class="view active">
+    <h2 class="section-title">Select Team & Create League</h2>
+    <div class="card" style="border:1px solid #ccc;border-radius:8px;padding:16px;">
+      <div class="form-group">
+        <label class="form-label">Select Team to Manage</label>
+        <select class="form-control" id="teamSelect"></select>
+      </div>
+      <button class="btn btn-primary" style="margin-top:16px;" onclick="startCareer()">Start Career</button>
+    </div>
+  </div>
+
+  <div id="view-dashboard" class="view">
+    <div class="dash-header"><div class="section-title" id="dashTeamName">Dashboard</div></div>
+    <div class="score-widget" id="scoreWidget" onclick="openBoxScore()">
+      <div class="score-team" id="widgetHome"><div class="logo" style="background:#d32f2f;">SYD</div> SYD</div>
+      <div class="score-num" id="widgetScore">0 - 0</div>
+      <div class="score-team" id="widgetAway">MEL <div class="logo" style="background:#512da8;">MEL</div></div>
+    </div>
+    <div class="record-display" id="dashRecord">0-0</div>
+    <div class="rank-display" id="dashRank">Pre-Season</div>
+    <div class="card" style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:12px;margin-bottom:16px;">
+      <div style="font-size:14px;font-weight:600;margin-bottom:4px;">Board Confidence</div>
+      <div style="width:100%;background:#eee;height:10px;border-radius:5px;overflow:hidden;">
+        <div id="boardBar" style="width:75%;background:#28a745;height:100%;"></div>
+      </div>
+      <div id="boardText" style="font-size:12px;color:#555;margin-top:4px;">Goal: Make the Top 8</div>
+    </div>
+    <div class="grid-2">
+      <div><div class="section-title">Weekly News</div><div id="newsFeed" style="font-size:14px;line-height:1.5;color:#444;">Welcome.</div></div>
+      <div><div class="section-title">Dally M Tracker</div><div id="dallyMFeed" style="font-size:14px;line-height:1.5;color:#444;">Updating...</div></div>
+    </div>
+  </div>
+
+  <div id="view-standings" class="view">
+    <h2 class="section-title">Ladder</h2>
+    <div class="table-container">
+      <table><thead><tr><th>Pos</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>PD</th><th>Pts</th></tr></thead><tbody id="ladderBody"></tbody></table>
+    </div>
+  </div>
+
+  <div id="view-finals" class="view">
+    <h2 class="section-title">Finals Series</h2>
+    <div id="finalsContainer"><p>Simulate regular season to generate bracket.</p></div>
+  </div>
+
+  <div id="view-origin" class="view">
+    <h2 class="section-title">State of Origin</h2>
+    <div class="card" style="border:1px solid #ccc;padding:16px;border-radius:8px;">
+      <div style="font-size:18px;font-weight:bold;margin-bottom:8px;">Series Score: <span id="originScore">NSW 0 - 0 QLD</span></div>
+      <button class="btn btn-primary" onclick="simulateOriginGame()">Simulate Origin Game</button>
+    </div>
+  </div>
+
+  <div id="view-worldcup" class="view">
+    <h2 class="section-title">World Cup</h2>
+    <div id="wcContainer"><button class="btn btn-primary" onclick="startWorldCup()">Start World Cup</button></div>
+  </div>
+
+  <div id="view-schedule" class="view">
+    <h2 class="section-title">Weekly Schedule</h2>
+    <div id="scheduleList"></div>
+  </div>
+
+  <div id="view-roster" class="view">
+    <h2 class="section-title">Team Roster</h2>
+    <div class="table-container">
+      <table><thead><tr><th>Name</th><th>Pos</th><th>Ovr</th><th>Morale</th><th>Tries</th></tr></thead><tbody id="rosterTableBody"></tbody></table>
+    </div>
+  </div>
+
+  <div id="view-boxscore" class="view">
+    <h2 class="section-title">Match Box Score</h2>
+    <div id="boxScoreContent"></div>
+  </div>
+
+  <div id="view-profile" class="view">
+    <div class="profile-header"><div id="pName" style="cursor:pointer;color:#0066cc;">Player Name</div><div>Overview ▾</div></div>
+    <div class="bio-box">
+      <div class="avatar">👤</div>
+      <div class="bio-text" id="pBio"><b id="pPosTeam">POS, Team</b><br>Age: <span id="pAge">20</span><br>Form: <span id="pForm" style="color:green">Good</span></div>
+    </div>
+    <div class="action-btns"><button class="btn btn-sm" onclick="editPlayer()">Edit</button><button class="btn btn-sm">Trade</button></div>
+    <table class="stat-summary-table">
+      <tr><th>Summary</th><th>G</th><th>T</th><th>Tck</th></tr>
+      <tr><td><b>2026</b></td><td id="pG">0</td><td id="pT">0</td><td id="pTck">0</td></tr>
+    </table>
+    <div class="ovr-pot-header"><div>Overall: <span id="pOvr">65</span></div><div>Potential: <span id="pPot">80</span></div></div>
+    <div class="attributes-grid">
+      <div><div class="attr-group-title">Physical</div><div class="attr-row"><span>Speed</span><span class="attr-val" id="pSpeed">80</span></div><div class="attr-row"><span>Strength</span><span class="attr-val" id="pStrength">75</span></div><div class="attr-row"><span>Endurance</span><span class="attr-val" id="pEndurance">75</span></div></div>
+      <div><div class="attr-group-title">Skill</div><div class="attr-row"><span>Passing</span><span class="attr-val" id="pPassing">70</span></div><div class="attr-row"><span>Tackling</span><span class="attr-val" id="pTackling">85</span></div><div class="attr-row"><span>Kick Power</span><span class="attr-val" id="pKicking">60</span></div></div>
+    </div>
+  </div>
+
+  <div id="view-editplayer" class="view">
+    <h2 class="section-title">Edit Player</h2>
+    <div class="form-group"><label class="form-label">Name</label><input type="text" id="editName" class="edit-input"></div>
+    <div class="form-group"><label class="form-label">Age</label><input type="number" id="editAge" class="edit-input"></div>
+    <div class="attributes-grid">
+      <div><div class="attr-group-title">Physical</div><div class="attr-row"><span>Speed</span><input type="number" id="editSpeed" class="edit-input" style="width:60px;"></div><div class="attr-row"><span>Strength</span><input type="number" id="editStrength" class="edit-input" style="width:60px;"></div><div class="attr-row"><span>Endurance</span><input type="number" id="editEndurance" class="edit-input" style="width:60px;"></div></div>
+      <div><div class="attr-group-title">Skill</div><div class="attr-row"><span>Passing</span><input type="number" id="editPassing" class="edit-input" style="width:60px;"></div><div class="attr-row"><span>Tackling</span><input type="number" id="editTackling" class="edit-input" style="width:60px;"></div><div class="attr-row"><span>Kick Power</span><input type="number" id="editKicking" class="edit-input" style="width:60px;"></div></div>
+    </div>
+    <button class="btn btn-success" style="margin-top:24px;" onclick="savePlayerEdit()">Save Changes</button>
+  </div>
+
+  <div id="view-medical" class="view"><h2 class="section-title">Medical & Injuries</h2><div id="injuryList" style="font-size:15px;"></div></div>
+
+  <div id="view-settings" class="view">
+    <h2 class="section-title">Customize League Settings</h2>
+    <div class="form-group">
+      <div class="form-row"><span class="lbl">God Mode</span><input type="checkbox" id="setGodMode"></div>
+      <div class="form-row"><span class="lbl">Training Weeks</span><input type="number" class="form-control" id="setTrain" value="8" style="width:80px;text-align:center;"></div>
+      <div class="form-row"><span class="lbl">Trial Weeks</span><input type="number" class="form-control" id="setTrial" value="4" style="width:80px;text-align:center;"></div>
+    </div>
+    <button class="btn btn-primary" onclick="saveSettings()" style="margin-top:16px;">Save Settings</button>
+  </div>
+</div>
+
+<div class="bottom-bar" id="mainBottomBar">
+  <button class="btn btn-primary" onclick="nav('newleague')">Create League</button>
+  <button class="btn btn-secondary" onclick="nav('settings')">Settings</button>
+</div>
+
+<div class="match-overlay" id="matchOverlay">
+  <div class="match-scoreboard">
+    <div style="text-align:center;width:35%"><div id="uiHomeName">HOME</div><div class="match-score" id="uiHomeScore">0</div></div>
+    <div style="font-size:14px;color:#aaa">VS</div>
+    <div style="text-align:center;width:35%"><div id="uiAwayName">AWAY</div><div class="match-score" id="uiAwayScore">0</div></div>
+  </div>
+  <div class="pitch"><div class="ball-icon" id="uiBall" style="left:35%">🏉</div></div>
+  <div style="text-align:center;font-size:14px;color:#666;margin-bottom:16px" id="uiMsg">Kick-off!</div>
+  <div class="match-action-grid">
+    <button class="btn" style="background:#e0e0e0;color:#333" onclick="playMatchAction('tackle')">🛡️ Tackle</button>
+    <button class="btn" style="background:#e0e0e0;color:#333" onclick="playMatchAction('pass')">🔄 Pass</button>
+    <button class="btn" style="background:#e0e0e0;color:#333" onclick="playMatchAction('kick')">🦵 Kick</button>
+    <button class="btn btn-primary" style="background:#28a745" onclick="playMatchAction('try')">🏈 TRY</button>
+  </div>
+  <button class="btn btn-secondary" style="margin-top:auto;" onclick="finishLiveMatch()">End Match</button>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const TEAMS = ["Sydney Roosters", "Melbourne Storm", "Penrith Panthers", "Brisbane Broncos", "Canberra Raiders", "Cronulla-Sutherland Sharks", "Gold Coast Titans", "Manly-Warringah Sea Eagles", "Newcastle Knights", "North Queensland Cowboys", "Parramatta Eels", "South Sydney Rabbitohs", "St George Illawarra Dragons", "New Zealand Warriors", "Wests Tigers", "Canterbury-Bankstown Bulldogs", "Dolphins"];
+const WC_NATIONS = ["Australia", "New Zealand", "Samoa", "Tonga", "Fiji", "Papua New Guinea", "England", "Ireland", "Scotland", "Wales", "France", "Lebanon", "USA", "South Africa", "Jamaica", "Cook Islands"];
+const INJURIES = [{name:"ACL Tear",weeksMin:26,weeksMax:40},{name:"Hamstring Tear",weeksMin:4,weeksMax:8},{name:"Ankle Syndesmosis",weeksMin:6,weeksMax:12},{name:"Concussion",weeksMin:1,weeksMax:3}];
+
+let currentTeam="", week=0, phase="Pre-Season Training", trainWeeks=8, trialWeeks=4, regSeasonWeeks=27;
+let injuredPlayers=[], roster=[], cash=5.0, ladder=[], schedule=[];
+let currentMatch=null, lastMatchDetails=null, liveHomeScore=0, liveAwayScore=0, livePoss='home';
+let currentPlayer=null, boardConfidence=75, godMode=false;
+let finalsStarted=false, finalsRound=0, finalsTeams=[];
+let wcStarted=false, wcRound=0, wcTeams=[];
+let originScore={nsw:0, qld:0};
+
+function generateLeague() {
+  ladder = TEAMS.map(t => ({ name: t, p: 0, w: 0, l: 0, pf: 0, pa: 0, pts: 0 }));
+  schedule = [];
+  for(let r=1; r<=27; r++) {
+    let roundMatches = [];
+    let shuffled = [...TEAMS].sort(() => Math.random() - 0.5);
+    for(let i=0; i<shuffled.length; i+=2) {
+      if(shuffled[i+1]) roundMatches.push({ home: shuffled[i], away: shuffled[i+1], played: false, hs: 0, as: 0 });
+    }
+    schedule.push(roundMatches);
+  }
+}
+
+function generateRoster() {
+  let fNames=["James","Nathan","Cameron","Latrell","Tom","Reece","Daly","Kalyn","Harry","Api"];
+  let lNames=["Tedesco","Cleary","Munster","Mitchell","Trbojevic","Walsh","Cherry-Evans","Ponga","Grant","Koroisau"];
+  let pos=["FB","WG","CTR","5/8","HB","PR","HK","SR","LK"];
+  roster = [];
+  for(let i=0; i<20; i++) {
+    let ovr = 65 + Math.floor(Math.random() * 30);
+    roster.push({
+      name: fNames[Math.floor(Math.random()*fNames.length)] + " " + lNames[Math.floor(Math.random()*lNames.length)],
+      pos: pos[Math.floor(Math.random()*pos.length)], age: 19 + Math.floor(Math.random()*15),
+      ovr: ovr, pot: Math.min(99, ovr + Math.floor(Math.random() * 10)),
+      tries: 0, tackles: 0, morale: "🟢 Excellent",
+      speed: 50 + Math.floor(Math.random() * 50), strength: 50 + Math.floor(Math.random() * 50),
+      endurance: 50 + Math.floor(Math.random() * 50), passing: 50 + Math.floor(Math.random() * 50),
+      tackling: 50 + Math.floor(Math.random() * 50), kicking: 50 + Math.floor(Math.random() * 50)
+    });
+  }
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); document.getElementById('overlay').classList.toggle('active'); }
+function togglePlayMenu(e) { e.stopPropagation(); document.getElementById('playMenu').classList.toggle('active'); }
+document.addEventListener('click', function(e) { if(!e.target.closest('.play-btn-wrapper')) document.getElementById('playMenu').classList.remove('active'); });
+
+function nav(viewId, param) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  let el = document.getElementById('view-' + viewId);
+  if(el) el.classList.add('active');
+  toggleSidebar();
+  if(viewId==='standings') renderLadder();
+  if(viewId==='schedule') renderSchedule();
+  if(viewId==='roster') renderRoster();
+  if(viewId==='medical') renderInjuries();
+  if(viewId==='dashboard') renderDashboard();
+  if(viewId==='profile') renderProfile(param);
+  if(viewId==='finals') renderFinals();
+  if(viewId==='worldcup') renderWorldCup();
+  if(viewId==='boxscore') renderBoxScore();
+}
+
+function showToast(msg) {
+  let container = document.getElementById('toastContainer');
+  let toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = msg + `<span style="float:right;cursor:pointer;" onclick="this.parentElement.remove()">✕</span>`;
+  container.appendChild(toast);
+  setTimeout(() => { if(toast.parentElement) toast.remove(); }, 5000);
+}
+
+function openPlayerProfile(playerName) { currentPlayer = roster.find(r => r.name === playerName); nav('profile', playerName); }
+
+function renderProfile() {
+  let p = currentPlayer; if(!p) return;
+  document.getElementById('pName').innerText = p.name;
+  document.getElementById('pPosTeam').innerText = `${p.pos}, ${currentTeam}`;
+  document.getElementById('pAge').innerText = p.age;
+  document.getElementById('pOvr').innerText = p.ovr;
+  document.getElementById('pPot').innerText = p.pot;
+  document.getElementById('pT').innerText = p.tries;
+  document.getElementById('pTck').innerText = p.tackles;
+  document.getElementById('pG').innerText = ladder.find(t=>t.name===currentTeam)?.p || 0;
+  function getStyle(val) { return val >= 75 ? 'bar-green' : (val < 60 ? 'bar-red' : ''); }
+  let s=document.getElementById('pSpeed'); s.innerText=p.speed; s.className='attr-val '+getStyle(p.speed);
+  let pa=document.getElementById('pPassing'); pa.innerText=p.passing; pa.className='attr-val '+getStyle(p.passing);
+  let t=document.getElementById('pTackling'); t.innerText=p.tackling; t.className='attr-val '+getStyle(p.tackling);
+  let k=document.getElementById('pKicking'); k.innerText=p.kicking; k.className='attr-val '+getStyle(p.kicking);
+}
+
+function editPlayer() {
+  if(!currentPlayer) return;
+  document.getElementById('editName').value = currentPlayer.name;
+  document.getElementById('editAge').value = currentPlayer.age;
+  document.getElementById('editSpeed').value = currentPlayer.speed;
+  document.getElementById('editStrength').value = currentPlayer.strength;
+  document.getElementById('editEndurance').value = currentPlayer.endurance;
+  document.getElementById('editPassing').value = currentPlayer.passing;
+  document.getElementById('editTackling').value = currentPlayer.tackling;
+  document.getElementById('editKicking').value = currentPlayer.kicking;
+  nav('editplayer');
+}
+
+function savePlayerEdit() {
+  currentPlayer.name = document.getElementById('editName').value;
+  currentPlayer.age = parseInt(document.getElementById('editAge').value);
+  currentPlayer.speed = parseInt(document.getElementById('editSpeed').value);
+  currentPlayer.strength = parseInt(document.getElementById('editStrength').value);
+  currentPlayer.endurance = parseInt(document.getElementById('editEndurance').value);
+  currentPlayer.passing = parseInt(document.getElementById('editPassing').value);
+  currentPlayer.tackling = parseInt(document.getElementById('editTackling').value);
+  currentPlayer.kicking = parseInt(document.getElementById('editKicking').value);
+  alert("Player updated!"); nav('profile'); renderProfile();
+}
+
+function startCareer() {
+  currentTeam = document.getElementById('teamSelect').value;
+  generateRoster(); generateLeague();
+  week=0; phase="Pre-Season Training"; cash=5.0; injuredPlayers=[]; boardConfidence=75;
+  document.getElementById('sidebarTeamName').innerText = currentTeam;
+  document.getElementById('dashTeamName').innerText = currentTeam;
+  document.getElementById('playBtn').style.display = 'flex';
+  updateHeader(); nav('dashboard');
+  document.getElementById('mainBottomBar').innerHTML = `
+    <button class="btn btn-success" onclick="advanceTime(false)">Advance (Sim)</button>
+    <button class="btn btn-primary" onclick="advanceTime(true)">Advance (Live)</button>
+  `;
+}
+
+function advanceTime(isLive) {
+  if(phase === "Pre-Season Training") {
+    week++;
+    roster.forEach(p => {
+      let roll = Math.random(), change = 0;
+      if(p.age < 23) { if(roll < 0.4) change = 1; else if(roll < 0.5) change = 2; else if(roll < 0.6) change = -1; }
+      else if(p.age > 30) { if(roll < 0.2) change = 1; else if(roll < 0.6) change = -1; }
+      else { if(roll < 0.2) change = 1; else if(roll < 0.4) change = -1; }
+      p.ovr = Math.min(p.pot, Math.max(40, p.ovr + change));
+    });
+    if(week >= trainWeeks) { phase = "Trial Games"; week = 1; showToast("Starting Trial Games."); }
+  } else if(phase === "Trial Games") {
+    week++;
+    if(Math.random() < 0.2) triggerInjury();
+    if(week > trialWeeks) { phase = "Regular Season"; week = 1; showToast("The Regular Season begins!"); }
+  } else if(phase === "Regular Season") {
+    if(week > regSeasonWeeks) { phase = "Finals"; week = 1; startFinals(); return; }
+    simulateWeek(isLive); week++; updateBoardConfidence();
+  } else if(phase === "Finals") {
+    simulateFinalsWeek(isLive); week++;
+  }
+  updateHeader(); renderDashboard();
+}
+
+function updateBoardConfidence() {
+  let rank = getRank();
+  if(rank <= 8) boardConfidence = Math.min(100, boardConfidence + 2);
+  else if(rank > 12) boardConfidence = Math.max(0, boardConfidence - 3);
+  if(boardConfidence <= 0) { alert("Sacked by the board!"); nav('newleague'); }
+}
+
+function getRank() {
+  let me = ladder.find(t => t.name === currentTeam);
+  return ladder.filter(t => t.pts > me.pts || (t.pts === me.pts && (t.pf-t.pa) > (me.pf-me.pa))).length + 1;
+}
+
+function simulateWeek(isLive) {
+  let roundMatches = schedule[week - 1];
+  let userMatch = null;
+  roundMatches.forEach(m => {
+    if(m.home === currentTeam || m.away === currentTeam) {
+      userMatch = m;
+      if(!isLive) {
+        m.hs = Math.floor(Math.random() * 30) + 10; m.as = Math.floor(Math.random() * 30) + 10;
+        m.played = true; updateLadder(m.home, m.away, m.hs, m.as);
+        lastMatchDetails = m; updateWidget(m);
+        showToast(`<b>Result:</b> ${m.home} ${m.hs} - ${m.as} ${m.away}`);
+        if(m.hs > m.as && (m.home === currentTeam)) {
+          let motm = roster[Math.floor(Math.random()*roster.length)];
+          motm.tries++; motm.morale = "🟢 Excellent";
+        }
+      }
+    } else if(!m.played) {
+      m.hs = Math.floor(Math.random() * 30) + 10; m.as = Math.floor(Math.random() * 30) + 10;
+      m.played = true; updateLadder(m.home, m.away, m.hs, m.as);
+    }
+  });
+  cash += (Math.random() * 0.2) - 0.1;
+  if(Math.random() < 0.15) triggerInjury();
+  if(isLive && userMatch && !userMatch.played) { currentMatch = userMatch; startLiveMatch(userMatch); }
+}
+
+function updateLadder(home, away, hs, as) {
+  let h = ladder.find(t => t.name === home), a = ladder.find(t => t.name === away);
+  h.p++; a.p++; h.pf += hs; h.pa += as; a.pf += as; a.pa += hs;
+  if(hs > as) { h.w++; h.pts += 2; a.l++; } else if(as > hs) { a.w++; a.pts += 2; h.l++; } else { h.pts++; a.pts++; }
+}
+
+function updateWidget(m) {
+  document.getElementById('widgetHome').innerHTML = `<div class="logo" style="background:#d32f2f;">${m.home.substring(0,3).toUpperCase()}</div> ${m.home}`;
+  document.getElementById('widgetAway').innerHTML = `${m.away} <div class="logo" style="background:#512da8;">${m.away.substring(0,3).toUpperCase()}</div>`;
+  document.getElementById('widgetScore').innerText = `${m.hs} - ${m.as}`;
+}
+
+function renderDashboard() {
+  let me = ladder.find(t => t.name === currentTeam);
+  if(me) {
+    document.getElementById('dashRecord').innerText = `${me.w}-${me.l}`;
+    document.getElementById('dashRank').innerText = `${getRank()}th in League`;
+  }
+  document.getElementById('boardBar').style.width = boardConfidence + '%';
+  document.getElementById('boardBar').style.background = boardConfidence > 50 ? '#28a745' : (boardConfidence > 25 ? '#ffc107' : '#dc3545');
+}
+
+function renderLadder() {
+  let sorted = [...ladder].sort((a,b) => b.pts - a.pts || (b.pf-b.pa) - (a.pf-a.pa));
+  let html = "";
+  sorted.forEach((t, i) => { html += `<tr style="${t.name === currentTeam ? 'background:#e3f2fd;font-weight:bold;' : ''}"><td>${i+1}</td><td>${t.name}</td><td>${t.p}</td><td>${t.w}</td><td>${t.l}</td><td>${t.pf - t.pa}</td><td>${t.pts}</td></tr>`; });
+  document.getElementById('ladderBody').innerHTML = html;
+}
+
+function renderSchedule() {
+  let html = "";
+  let startRound = Math.max(0, week - 2), endRound = Math.min(schedule.length, week + 1);
+  for(let r=startRound; r<endRound; r++) {
+    if(!schedule[r]) continue;
+    html += `<div style="font-size:16px;font-weight:600;margin:12px 0 4px;">Round ${r+1}</div>`;
+    schedule[r].forEach(m => {
+      let isUser = (m.home === currentTeam || m.away === currentTeam);
+      let style = isUser ? 'background:#e3f2fd;padding:8px;border-radius:4px;margin-bottom:4px;font-weight:bold;' : 'padding:8px;border-bottom:1px solid #eee;';
+      let score = m.played ? `${m.hs} - ${m.as}` : 'v';
+      html += `<div style="${style}">${m.home} <span style="color:#666;margin:0 8px;">${score}</span> ${m.away}</div>`;
+    });
+  }
+  document.getElementById('scheduleList').innerHTML = html;
+}
+
+function renderRoster() {
+  let html = "";
+  roster.forEach(p => { html += `<tr><td><span class="player-name" onclick="openPlayerProfile('${p.name}')">${p.name}</span></td><td>${p.pos}</td><td>${p.ovr}</td><td>${p.morale}</td><td>${p.tries}</td></tr>`; });
+  document.getElementById('rosterTableBody').innerHTML = html;
+}
+
+function triggerInjury() {
+  let inj = INJURIES[Math.floor(Math.random() * INJURIES.length)];
+  let weeksOut = Math.floor(Math.random() * (inj.weeksMax - inj.weeksMin + 1)) + inj.weeksMin;
+  let pName = roster[Math.floor(Math.random() * roster.length)].name;
+  injuredPlayers.push({name:pName, injury:inj.name, weeks:weeksOut, status:"Awaiting Treatment"});
+  showToast(`<b>INJURY:</b> ${pName} out ${weeksOut} weeks.`);
+}
+
+function renderInjuries() {
+  let html = "";
+  if(injuredPlayers.length === 0) html = "<p>No current injuries.</p>";
+  else {
+    injuredPlayers.forEach((p, i) => {
+      html += `<div style="border:1px solid #ccc;padding:12px;border-radius:8px;margin-bottom:12px;"><div style="font-weight:bold;color:#d32f2f;">${p.name} - ${p.injury}</div><div style="font-size:14px;color:#555;margin:6px 0;">Out ${p.weeks} weeks | ${p.status}</div>`;
+      if(p.status === "Awaiting Treatment") html += `<div style="display:flex;gap:8px;"><button class="btn btn-sm btn-primary" onclick="treat(${i}, 'Surgery')">Surgery</button><button class="btn btn-sm btn-secondary" onclick="treat(${i}, 'Physio')">Physio</button></div>`;
+      html += `</div>`;
+    });
+  }
+  document.getElementById('injuryList').innerHTML = html;
+}
+
+function treat(i, type) {
+  let p = injuredPlayers[i];
+  if(type === 'Surgery') { p.status = "Recovering (Surgery)"; p.weeks += 2; }
+  else { p.status = "Recovering (Physio)"; if(Math.random() < 0.3) p.weeks += 3; }
+  renderInjuries();
+}
+
+function updateHeader() { document.getElementById('headerStatus').innerHTML = `2026 ${phase}<br>Week ${week}`; }
+
+function saveSettings() {
+  trainWeeks = parseInt(document.getElementById('setTrain').value) || 8;
+  trialWeeks = parseInt(document.getElementById('setTrial').value) || 4;
+  godMode = document.getElementById('setGodMode').checked;
+  alert('Settings saved!'); nav('dashboard');
+}
+
+function startLiveMatch(m) {
+  liveHomeScore = 0; liveAwayScore = 0; livePoss = 'home';
+  document.getElementById('uiHomeName').innerText = m.home; document.getElementById('uiAwayName').innerText = m.away;
+  document.getElementById('uiHomeScore').innerText = '0'; document.getElementById('uiAwayScore').innerText = '0';
+  document.getElementById('uiMsg').innerText = 'Kick-off!'; document.getElementById('uiBall').style.left = '35%';
+  document.getElementById('matchOverlay').classList.add('active');
+}
+
+function playMatchAction(action) {
+  let r = Math.random(), msg = "";
+  if(action === 'tackle') { if(r < 0.7) msg = "Strong tackle!"; else { livePoss = livePoss === 'home' ? 'away' : 'home'; msg = "Turnover!"; } }
+  else if(action === 'pass') { if(r < 0.8) msg = "Good pass."; else { livePoss = livePoss === 'home' ? 'away' : 'home'; msg = "Intercepted!"; } }
+  else if(action === 'kick') { if(r < 0.3) { addLiveScore(2); msg = "Penalty Goal! +2"; } else { livePoss = livePoss === 'home' ? 'away' : 'home'; msg = "Turnover."; } }
+  else if(action === 'try') { if(r < 0.4) { addLiveScore(6); msg = "TRY! +6"; } else { livePoss = livePoss === 'home' ? 'away' : 'home'; msg = "Held up! Turnover."; } }
+  document.getElementById('uiMsg').innerText = msg; document.getElementById('uiBall').style.left = livePoss === 'home' ? '35%' : '65%';
+}
+
+function addLiveScore(pts) {
+  if(livePoss === 'home') {
+    liveHomeScore += pts; document.getElementById('uiHomeScore').innerText = liveHomeScore;
+    if(currentMatch.home === currentTeam) { let scorer = roster[Math.floor(Math.random()*roster.length)]; if(pts >= 4) scorer.tries++; }
+  } else { liveAwayScore += pts; document.getElementById('uiAwayScore').innerText = liveAwayScore; }
+  livePoss = livePoss === 'home' ? 'away' : 'home';
+}
+
+function finishLiveMatch() {
+  document.getElementById('matchOverlay').classList.remove('active');
+  currentMatch.hs = liveHomeScore; currentMatch.as = liveAwayScore; currentMatch.played = true;
+  updateLadder(currentMatch.home, currentMatch.away, currentMatch.hs, currentMatch.as);
+  lastMatchDetails = currentMatch; updateWidget(currentMatch);
+  showToast(`<b>Live Result:</b> ${currentMatch.home} ${currentMatch.hs} - ${currentMatch.as} ${currentMatch.away}`);
+  renderDashboard();
+}
+
+function openBoxScore() { if(!lastMatchDetails) { showToast("No match played yet!"); return; } nav('boxscore'); }
+
+function renderBoxScore() {
+  let m = lastMatchDetails;
+  let html = `<div class="card" style="border:1px solid #ccc;padding:16px;border-radius:8px;"><div style="font-size:20px;font-weight:bold;text-align:center;margin-bottom:16px;">${m.home} <span style="color:#1b7340">${m.hs}</span> - <span style="color:#1b7340">${m.as}</span> ${m.away}</div><div style="font-weight:bold;margin-bottom:8px;">Top Performers</div>`;
+  for(let i=0; i<3; i++) {
+    let p = roster[Math.floor(Math.random()*roster.length)];
+    html += `<div style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:8px 0;"><span>${p.name} (${p.pos})</span><span>${Math.floor(Math.random()*40)+10} Tackles</span></div>`;
+  }
+  html += `</div>`;
+  document.getElementById('boxScoreContent').innerHTML = html;
+}
+
+function startFinals() {
+  let sorted = [...ladder].sort((a,b) => b.pts - a.pts || (b.pf-b.pa) - (a.pf-a.pa));
+  finalsTeams = sorted.slice(0, 8).map(t => t.name);
+  finalsStarted = true; finalsRound = 1;
+  updateHeader(); renderFinals();
+}
+
+function simulateFinalsWeek() {
+  if(finalsRound === 1) { showToast("Quarter Finals complete!"); finalsRound = 2; }
+  else if(finalsRound === 2) { showToast("Semi Finals complete!"); finalsRound = 3; }
+  else if(finalsRound === 3) { showToast("Grand Final complete!"); phase = "Offseason"; finalsRound = 4; }
+  renderFinals();
+}
+
+function renderFinals() {
+  let html = `<div class="bracket">`;
+  if(finalsRound === 1) {
+    html += `<div class="round-title">Quarter Finals (Top 8)</div>`;
+    for(let i=0; i<4; i++) html += `<div class="bracket-match"><div class="bracket-team">${finalsTeams[i]}</div><div class="bracket-score">VS</div><div class="bracket-team">${finalsTeams[7-i]}</div></div>`;
+  } else if(finalsRound === 2) {
+    html += `<div class="round-title">Semi Finals</div><div class="bracket-match"><div class="bracket-team">Winner QF 1</div><div class="bracket-score">VS</div><div class="bracket-team">Winner QF 2</div></div><div class="bracket-match"><div class="bracket-team">Winner QF 3</div><div class="bracket-score">VS</div><div class="bracket-team">Winner QF 4</div></div>`;
+  } else if(finalsRound === 3) {
+    html += `<div class="round-title">Grand Final</div><div class="bracket-match" style="background:#fff3cd;border-color:#ffc107;"><div class="bracket-team">Winner SF 1</div><div class="bracket-score">VS</div><div class="bracket-team">Winner SF 2</div></div>`;
+  } else {
+    html += `<h3 style="text-align:center;color:#28a745;">🏆 Season Complete!</h3>`;
+  }
+  html += `</div>`;
+  document.getElementById('finalsContainer').innerHTML = html;
+}
+
+function simulateOriginGame() {
+  let nsw = Math.floor(Math.random()*20)+10, qld = Math.floor(Math.random()*20)+10;
+  if(nsw > qld) originScore.nsw++; else if(qld > nsw) originScore.qld++;
+  document.getElementById('originScore').innerText = `NSW ${originScore.nsw} - ${originScore.qld} QLD`;
+  showToast(`Origin Result: NSW ${nsw} - ${qld} QLD`);
+}
+
+function startWorldCup() {
+  wcStarted = true; wcRound = 1;
+  let shuffled = [...WC_NATIONS].sort(() => Math.random() - 0.5);
+  wcTeams = shuffled.slice(0, 8);
+  renderWorldCup();
+}
+
+function renderWorldCup() {
+  let html = "";
+  if(!wcStarted) { html = `<button class="btn btn-primary" onclick="startWorldCup()">Start World Cup (Top 8 Knockout)</button>`; }
+  else {
+    html = `<div class="bracket">`;
+    if(wcRound === 1) {
+      html += `<div class="round-title">Quarter Finals</div>`;
+      for(let i=0; i<4; i++) html += `<div class="bracket-match"><div class="bracket-team">${wcTeams[i]}</div><div class="bracket-score">VS</div><div class="bracket-team">${wcTeams[7-i]}</div></div>`;
+    } else if(wcRound === 2) {
+      html += `<div class="round-title">Semi Finals</div><div class="bracket-match">Winner QF 1 vs Winner QF 2</div><div class="bracket-match">Winner QF 3 vs Winner QF 4</div>`;
+    } else if(wcRound === 3) {
+      html += `<div class="round-title">World Cup Final</div><div class="bracket-match">Winner SF 1 vs Winner SF 2</div>`;
+    }
+    html += `</div><button class="btn btn-primary" style="margin-top:16px;" onclick="advanceWC()">Simulate Round</button>`;
+  }
+  document.getElementById('wcContainer').innerHTML = html;
+}
+
+function advanceWC() {
+  wcRound++;
+  if(wcRound > 3) { wcRound = 1; wcStarted = false; showToast("World Cup Finished!"); }
+  renderWorldCup();
+}
+
+window.onload = function() {
+  let select = document.getElementById('teamSelect');
+  if(select) {
+    TEAMS.forEach(t => {
+      let opt = document.createElement('option');
+      opt.value = t; opt.text = t; select.appendChild(opt);
+    });
+  }
+};
+</script>
+</body>
+</html>
